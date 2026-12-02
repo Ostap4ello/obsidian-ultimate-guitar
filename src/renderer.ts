@@ -182,8 +182,9 @@ class Metronome {
         private readonly song: SongData,
         private readonly plugin: UltimateGuitarPluginHost,
     ) {
-        this.bpm =
+        const configured =
             plugin.settings.bpmBySource[song.sourceUrl] ?? song.bpm ?? plugin.settings.defaultBpm;
+        this.bpm = Math.min(299, Math.max(2, configured));
     }
 
     render(): void {

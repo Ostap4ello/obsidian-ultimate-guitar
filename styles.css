@@ -406,6 +406,11 @@
     display: none;
 }
 
+.ug-chord {
+    color: var(--ug-song-accent);
+    font-weight: 600;
+}
+
 .ug-song-section {
     color: var(--ug-song-accent);
     font-weight: 600;
