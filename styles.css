@@ -95,12 +95,7 @@
 .ug-search-result-title,
 .ug-search-result-meta {
     max-width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-    white-space: nowrap;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
-    scrollbar-width: thin;
+    overflow-wrap: anywhere;
 }
 
 .ug-search-result > .mod-cta {
@@ -109,8 +104,9 @@
 }
 
 .ug-song-header {
+    align-items: flex-start;
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: 0.5rem;
     margin-bottom: 1rem;
 }
@@ -237,12 +233,8 @@
 }
 
 .ug-song-content > div:not(.ug-empty-line) {
-    overflow-x: auto;
-    overflow-y: hidden;
-    white-space: pre;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
-    scrollbar-width: thin;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
 }
 
 .ug-song-floating-controls {
