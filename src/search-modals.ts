@@ -47,7 +47,9 @@ export class SearchModal extends Modal {
         this.renderer = undefined;
         this.contentEl.empty();
         this.titleEl.setText("Search Ultimate Guitar");
-        new Setting(this.contentEl).setName("Song or artist").addText((text) => {
+        const searchSetting = new Setting(this.contentEl).setName("Song or artist");
+        searchSetting.settingEl.addClass("ug-search-setting");
+        searchSetting.addText((text) => {
             text.setValue(this.query);
             text.inputEl.focus();
             text.setPlaceholder("Type song name or paste Ultimate Guitar link");
@@ -104,7 +106,9 @@ export class SearchModal extends Modal {
         this.resultsEl.empty();
         if (this.query.length < 2) return;
         if (!this.results.length) {
-            this.resultsEl.createEl("p", { text: "No results found." });
+            this.resultsEl.createEl("p", {
+                text: `No results found for "${this.query}". Try another search.`,
+            });
             return;
         }
         for (const result of this.results) this.renderResult(result);

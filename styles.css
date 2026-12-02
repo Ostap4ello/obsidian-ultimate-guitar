@@ -12,6 +12,19 @@
     overflow: hidden;
 }
 
+.ug-search-setting {
+    display: block;
+}
+
+.ug-search-setting .setting-item-info {
+    margin-bottom: 0.5rem;
+}
+
+.ug-search-setting .setting-item-control,
+.ug-search-setting .setting-item-control input[type="text"] {
+    width: 100%;
+}
+
 .ug-search-results {
     display: grid;
     flex: 1;

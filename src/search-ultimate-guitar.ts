@@ -17,7 +17,9 @@ export async function searchUltimateGuitar(query: string): Promise<SearchResult[
     const response = await requestUrl({
         url: `${SEARCH_URL}${encodeURIComponent(query)}`,
         headers: DESKTOP_HEADERS,
+        throw: false,
     });
+    if (response.status === 404) return [];
     if (response.status < 200 || response.status >= 300) {
         throw new Error(`Ultimate Guitar search failed (${response.status}).`);
     }
