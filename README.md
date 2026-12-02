@@ -6,9 +6,9 @@ Search, preview, import, and practice Ultimate Guitar songs inside Obsidian.
 
 - Search Ultimate Guitar by title or paste a song URL.
 - Preview search results with rating, vote, and view statistics.
-- Import songs as Markdown with stable `ug_imported` frontmatter.
+- Import songs as editable `.ugs` plain-text files with song metadata and the raw payload.
 - Render imported songs in a full-page Reading view.
-- Switch to Editing mode from the same tab.
+- Switch to raw-file editing from the same tab.
 - Hide chord or structure-only rows in text-only mode.
 - Use a per-song metronome with configurable BPM, sound, and vibration.
 
@@ -38,4 +38,4 @@ npm run install:vault -- /path/to/vault
 
 ## Data and network
 
-The plugin queries public Ultimate Guitar pages and stores the imported raw song markup and source metadata in the vault. Ultimate Guitar HTML and access restrictions may change; failed or blocked requests are reported to the user.
+The plugin queries public Ultimate Guitar pages and stores the imported raw song payload and source metadata in `.ugs` files in the vault. Ultimate Guitar HTML and access restrictions may change; failed or blocked requests are reported to the user.

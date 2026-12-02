@@ -1,13 +1,15 @@
-import { ItemView, Menu, TFile, ViewStateResult, WorkspaceLeaf } from "obsidian";
+import { Menu, Notice, TextFileView, TFile, WorkspaceLeaf } from "obsidian";
 import { SongRenderer } from "./renderer";
-import type { SongData, UltimateGuitarPluginHost } from "./types";
+import { parseSongFile } from "./song-format";
+import type { UltimateGuitarPluginHost } from "./types";
 
+export const SONG_FILE_EXTENSION = "ugs";
 export const SONG_VIEW_TYPE = "ultimate-guitar-song";
 
-export class UltimateGuitarSongView extends ItemView {
-    private filePath = "";
+export class UltimateGuitarSongView extends TextFileView {
     private renderer?: SongRenderer;
-    private currentFile?: TFile;
+    private editorEl?: HTMLTextAreaElement;
+    private isEditing = false;
 
     constructor(
         leaf: WorkspaceLeaf,
@@ -19,68 +21,118 @@ export class UltimateGuitarSongView extends ItemView {
     getViewType(): string {
         return SONG_VIEW_TYPE;
     }
+
     getDisplayText(): string {
-        return "Reading";
-    }
-    getIcon(): string {
-        return "book-open";
-    }
-    getState(): Record<string, unknown> {
-        return { file: this.filePath };
+        return this.file?.basename ?? "Ultimate Guitar song";
     }
 
-    async setState(state: unknown, result: ViewStateResult): Promise<void> {
-        const stateRecord = state as Record<string, unknown>;
-        this.filePath = typeof stateRecord.file === "string" ? stateRecord.file : "";
-        result.history = true;
-        await super.setState(state, result);
-        await this.renderFile();
+    getIcon(): string {
+        return "music";
+    }
+
+    getViewData(): string {
+        return this.editorEl?.value ?? this.data;
+    }
+
+    setViewData(data: string, clear: boolean): void {
+        if (clear) {
+            this.isEditing = false;
+            this.editorEl = undefined;
+        }
+        this.data = data;
+        if (this.editorEl) this.editorEl.value = data;
+        this.renderDocument();
+    }
+
+    clear(): void {
+        this.renderer?.dispose();
+        this.renderer = undefined;
+        this.editorEl = undefined;
+        this.isEditing = false;
+        this.data = "";
+        this.contentEl.empty();
     }
 
     async onOpen(): Promise<void> {
         this.contentEl.addClass("ug-whole-song-view");
-        await this.renderFile();
-    }
-
-    async onClose(): Promise<void> {
-        this.renderer?.onunload();
     }
 
     onPaneMenu(menu: Menu): void {
-        if (!this.currentFile) return;
+        if (this.isEditing) return;
         menu.addItem((item) => {
-            item.setTitle("Edit")
+            item.setTitle("Edit raw file")
                 .setIcon("pencil")
                 .onClick(() => {
-                    void this.plugin.openMarkdownView(this.currentFile!, this.leaf);
+                    this.isEditing = true;
+                    this.renderDocument();
                 });
         });
     }
 
-    private async renderFile(): Promise<void> {
-        this.contentEl.empty();
-        if (!this.filePath) return;
-        const file = this.app.vault.getAbstractFileByPath(this.filePath);
-        if (!(file instanceof TFile)) {
-            this.contentEl.createEl("p", { text: "Ultimate Guitar song file not found." });
-            return;
-        }
-        this.currentFile = file;
-        const markdown = await this.app.vault.read(file);
-        const songMatch = markdown.match(/```ug-song\s*\n([\s\S]*?)\n```/);
-        if (!songMatch) {
-            this.contentEl.createEl("p", {
-                text: "This note has no Ultimate Guitar song payload.",
-            });
-            return;
-        }
+    async onUnloadFile(file: TFile): Promise<void> {
         try {
-            const song = JSON.parse(songMatch[1]) as SongData;
-            const songContainer = this.contentEl.createDiv();
-            this.renderer = new SongRenderer(songContainer, song, this.plugin);
-            this.renderer.onload();
-        } catch {
-            this.contentEl.createEl("p", { text: "Unable to read this Ultimate Guitar song." });
+            await super.onUnloadFile(file);
+        } finally {
+            this.renderer?.dispose();
+            this.renderer = undefined;
         }
+    }
+
+    private renderDocument(): void {
+        this.renderer?.dispose();
+        this.renderer = undefined;
+        this.contentEl.empty();
+
+        if (this.isEditing) {
+            this.renderEditor();
+            return;
+        }
+
+        try {
+            const song = parseSongFile(this.data);
+            this.renderer = new SongRenderer(this.contentEl, song, this.plugin);
+            this.renderer.render();
+        } catch (error) {
+            this.contentEl.createEl("p", {
+                text: error instanceof Error ? error.message : "Unable to read this .ugs file.",
+            });
+        }
+    }
+
+    private renderEditor(): void {
+        const editorContainer = this.contentEl.createDiv({
+            cls: "ug-song-source-editor-container",
+        });
+        const editor = editorContainer.createEl("textarea", {
+            cls: "ug-song-source-editor",
+            attr: {
+                "aria-label": "Raw .ugs song file",
+                spellcheck: "false",
+            },
+        });
+        editor.value = this.data;
+        editor.oninput = () => {
+            this.data = editor.value;
+            this.requestSave();
+        };
+        this.editorEl = editor;
+        const done = editorContainer.createEl("button", { text: "Done editing" });
+        done.onclick = () => {
+            void this.finishEditing().catch((error: unknown) => {
+                new Notice(
+                    error instanceof Error
+                        ? `Unable to save song file: ${error.message}`
+                        : "Unable to save song file.",
+                );
+            });
+        };
+        editor.focus();
+    }
+
+    private async finishEditing(): Promise<void> {
+        await this.save();
+        this.editorEl = undefined;
+        this.isEditing = false;
+        this.renderDocument();
     }
 }

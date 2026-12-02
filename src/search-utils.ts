@@ -1,4 +1,5 @@
 import type { SearchResult } from "./types";
+import { formatCompact } from "./utils";
 
 export function compareSearchResults(
     left: SearchResult,
@@ -46,4 +47,12 @@ function normalizeSearchText(value: string): string {
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, " ")
         .trim();
+}
+
+export function formatStats(result: Pick<SearchResult, "rating" | "votes" | "views">): string {
+    const stats = [];
+    if (result.rating !== undefined) stats.push(`★ ${result.rating.toFixed(1)}`);
+    if (result.votes !== undefined) stats.push(`${result.votes.toLocaleString()} ratings`);
+    if (result.views !== undefined) stats.push(`${formatCompact(result.views)} views`);
+    return stats.join(" · ");
 }

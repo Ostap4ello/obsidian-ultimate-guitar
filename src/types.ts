@@ -30,10 +30,5 @@ export interface SongData {
 
 export interface UltimateGuitarPluginHost {
     settings: UltimateGuitarSettings;
-    importSong(result: SearchResult, fetchedSong?: SongData): Promise<void>;
     saveSettings(): Promise<void>;
-    openMarkdownView(
-        file: import("obsidian").TFile,
-        leaf: import("obsidian").WorkspaceLeaf,
-    ): Promise<void>;
 }

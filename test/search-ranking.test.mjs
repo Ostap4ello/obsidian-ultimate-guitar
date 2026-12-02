@@ -9,11 +9,11 @@ const execFileAsync = promisify(execFile);
 
 test("text match, views, votes, and rating determine search result order", async () => {
     const temp = await mkdtemp(join(tmpdir(), "obsidian-ug-ranking-"));
-    const bundle = join(temp, "search-ranking.mjs");
+    const bundle = join(temp, "search-utils.mjs");
     try {
         await execFileAsync("npx", [
             "esbuild",
-            "src/search-ranking.ts",
+            "src/search-utils.ts",
             "--bundle",
             "--platform=node",
             "--format=esm",
