@@ -10,6 +10,8 @@ const DEFAULT_SETTINGS: UltimateGuitarSettings = {
     soundEnabled: true,
     vibrationEnabled: true,
     bpmBySource: {},
+    songScale: 100,
+    transposeBySource: {},
 };
 
 export default class UltimateGuitarPlugin extends Plugin {
@@ -37,10 +39,25 @@ export default class UltimateGuitarPlugin extends Plugin {
     }
 
     async loadSettings(): Promise<void> {
-        this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+        const saved = (await this.loadData()) as Partial<UltimateGuitarSettings> | null;
+        this.settings = {
+            ...DEFAULT_SETTINGS,
+            ...saved,
+            bpmBySource: { ...DEFAULT_SETTINGS.bpmBySource, ...saved?.bpmBySource },
+            songScale: normalizeSongScale(saved?.songScale),
+            transposeBySource: {
+                ...DEFAULT_SETTINGS.transposeBySource,
+                ...saved?.transposeBySource,
+            },
+        };
     }
 
     async saveSettings(): Promise<void> {
         await this.saveData(this.settings);
     }
+}
+
+function normalizeSongScale(value: number | undefined): number {
+    if (typeof value !== "number" || !Number.isFinite(value)) return 100;
+    return Math.min(150, Math.max(75, Math.round(value / 5) * 5));
 }

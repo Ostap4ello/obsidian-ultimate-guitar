@@ -178,7 +178,7 @@ export class SearchModal extends Modal {
         preview.empty();
         const stats = formatStats(song);
         if (stats) preview.createEl("p", { cls: "ug-search-result-meta", text: stats });
-        const songContainer = preview.createDiv();
+        const songContainer = preview.createDiv({ cls: "ug-song-preview-container" });
         this.renderer = new SongRenderer(songContainer, song, this.plugin, {
             showMetronome: false,
         });

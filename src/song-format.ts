@@ -34,11 +34,13 @@ export function parseSongFile(data: string): SongData {
         throw new Error("The .ugs file is missing required song metadata.");
     }
 
+    const key = optionalString(metadata.key);
     return {
         title,
         artist,
         type,
         sourceUrl,
+        ...(key ? { key } : {}),
         content: data.slice(metadataEnd + 1).replace(/\r\n?/g, "\n"),
         bpm: optionalNumber(metadata.bpm),
         rating: optionalNumber(metadata.rating),
@@ -53,4 +55,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function optionalNumber(value: unknown): number | undefined {
     return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+function optionalString(value: unknown): string | undefined {
+    return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }

@@ -4,6 +4,8 @@ export interface UltimateGuitarSettings {
     soundEnabled: boolean;
     vibrationEnabled: boolean;
     bpmBySource: Record<string, number>;
+    songScale: number;
+    transposeBySource: Record<string, number>;
 }
 
 export interface SearchResult {
@@ -21,6 +23,7 @@ export interface SongData {
     artist: string;
     type: string;
     sourceUrl: string;
+    key?: string;
     bpm?: number;
     content: string;
     rating?: number;

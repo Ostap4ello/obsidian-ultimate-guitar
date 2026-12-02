@@ -43,10 +43,18 @@
 }
 
 .ug-preview-content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    white-space: pre-wrap;
+}
+
+.ug-song-preview-container {
+    display: flex;
     flex: 1;
     min-height: 0;
-    overflow: auto;
-    white-space: pre-wrap;
 }
 
 .ug-preview-actions {
@@ -87,15 +95,32 @@
 }
 
 .ug-song-header {
-    align-items: baseline;
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
     margin-bottom: 1rem;
 }
 
-.ug-song-header h2 {
+.ug-song-title-row {
+    align-items: baseline;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.ug-song-title {
+    max-width: 100%;
     margin: 0;
+    min-width: 0;
+    overflow-x: auto;
+    white-space: nowrap;
+}
+
+.ug-song-key {
+    color: var(--ug-song-accent);
+    font-weight: 700;
 }
 
 .ug-song-author {
@@ -104,22 +129,73 @@
 
 .ug-song {
     --ug-song-accent: var(--interactive-accent);
-    container-type: inline-size;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.ug-song-stage {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.ug-song-display {
+    zoom: var(--ug-song-scale, 1);
 }
 
 .ug-whole-song-view {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
     height: 100%;
-    overflow-y: auto;
+    min-height: 0;
+    overflow: hidden;
     padding: 1rem;
+}
+
+.ug-whole-song-view.ug-raw-editor-view {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.ug-song-source-toolbar {
+    align-items: center;
+    display: flex;
+    flex: 0 0 auto;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
 }
 
 .ug-song-source-editor {
     box-sizing: border-box;
+    background: transparent;
+    border: 0;
+    border-radius: var(--button-radius, 4px);
+    box-shadow: none;
+    color: var(--text-normal);
+    flex: 1 1 0;
     font-family: var(--font-monospace);
-    min-height: 60vh;
-    resize: vertical;
+    font-size: var(--font-text-size);
+    height: 0;
+    line-height: var(--line-height-normal);
+    min-height: 0;
+    outline: none;
+    overflow: auto;
+    padding: 0;
+    resize: none;
     white-space: pre;
     width: 100%;
+}
+
+.ug-raw-editor-confirm-actions {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+    margin-top: 1rem;
 }
 
 .ug-whole-view-toolbar {
@@ -153,6 +229,126 @@
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
     mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
     scrollbar-width: thin;
+}
+
+.ug-song-floating-controls {
+    align-items: center;
+    align-self: flex-end;
+    background: var(--background-secondary);
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 6px !important;
+    box-sizing: border-box;
+    box-shadow: var(--shadow-l);
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    justify-content: center;
+    margin-bottom: 0;
+    margin-left: 1rem !important;
+    margin-right: 1rem !important;
+    margin-top: 0.5rem;
+    max-width: calc(100% - 2rem);
+    overflow-x: auto;
+    padding: 0.25rem;
+    scrollbar-width: none;
+    z-index: 2;
+}
+
+.ug-song-control {
+    align-items: center;
+    display: flex;
+    flex: 0 0 auto;
+    height: 2.5rem;
+    max-width: 2.5rem;
+    overflow: hidden;
+    transition:
+        max-width 160ms ease,
+        width 160ms ease;
+    width: 2.5rem;
+}
+
+.ug-transpose-control {
+    --ug-expanded-control-width: 10rem;
+}
+
+.ug-metronome-control.is-open {
+    max-width: none;
+    width: max-content;
+}
+
+.ug-song-control.is-open {
+    max-width: var(--ug-expanded-control-width);
+    width: var(--ug-expanded-control-width);
+}
+
+.ug-scale-control.is-open {
+    max-width: none;
+    width: auto;
+}
+
+.ug-song-control-trigger {
+    align-items: center;
+    background: transparent;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: var(--text-muted);
+    display: inline-flex;
+    flex: 0 0 2.5rem;
+    height: 2.5rem;
+    justify-content: center;
+    min-width: 2.5rem;
+    padding: 0;
+    border-radius: var(--button-radius, 4px);
+    width: 2.5rem;
+}
+
+.ug-song-control-panel {
+    align-items: center;
+    display: inline-flex;
+    flex: 0 0 auto;
+    gap: 0.25rem;
+    opacity: 0;
+    overflow: hidden;
+    padding-right: 0.25rem;
+    visibility: hidden;
+    white-space: nowrap;
+}
+
+.ug-song-control.is-open .ug-song-control-panel {
+    opacity: 1;
+    visibility: visible;
+}
+
+.ug-song-control-button {
+    border-radius: var(--button-radius, 4px);
+    flex: 0 0 auto;
+    height: 2rem;
+    min-width: 2rem;
+    padding: 0 0.4rem;
+}
+
+.ug-song-control-button.ug-control-value {
+    font-variant-numeric: tabular-nums;
+    min-width: 2.75rem;
+    text-align: center;
+}
+
+.ug-song-control-button:disabled {
+    opacity: 0.4;
+}
+
+.ug-metronome-label {
+    color: var(--text-muted);
+    font-size: 0.8em;
+}
+
+.ug-metronome-controls {
+    align-items: center;
+    display: inline-flex;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    white-space: nowrap;
 }
 
 .ug-mode-switch {
@@ -206,27 +402,6 @@
     font-weight: 600;
 }
 
-.ug-metronome {
-    align-items: center;
-    display: inline-flex;
-    flex-direction: row;
-    gap: 0.35rem;
-    margin-left: auto;
-}
-
-.ug-metronome-label {
-    font-weight: 600;
-    line-height: 2.25rem;
-}
-
-.ug-metronome-controls {
-    align-items: center;
-    display: inline-flex;
-    flex-wrap: nowrap;
-    gap: 0.35rem;
-    white-space: nowrap;
-}
-
 .ug-bpm-input {
     border: 2px solid var(--background-modifier-border) !important;
     box-sizing: border-box;
@@ -275,28 +450,4 @@
     background: var(--interactive-accent);
     border: 1px solid var(--interactive-accent) !important;
     color: var(--text-on-accent);
-}
-
-@container (max-width: 560px) {
-    .ug-metronome {
-        align-self: flex-start;
-        flex-basis: 100%;
-        justify-content: flex-start;
-        margin-left: 0;
-        text-align: left;
-    }
-}
-
-@container (max-width: 360px) {
-    .ug-metronome {
-        flex-direction: column;
-    }
-
-    .ug-metronome-label,
-    .ug-metronome-controls {
-        align-self: flex-start;
-        margin-left: 0;
-        margin-right: 0;
-        text-align: left;
-    }
 }

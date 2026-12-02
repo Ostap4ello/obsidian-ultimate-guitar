@@ -77,6 +77,7 @@ export async function fetchSong(result: SearchResult): Promise<SongData> {
         artist: payload?.artist || result.artist,
         type: payload?.type || result.type,
         sourceUrl: result.url,
+        key: payload?.key,
         bpm: extractBpm(doc, response.text),
         content,
         rating: payload?.rating ?? result.rating,
@@ -174,6 +175,7 @@ function extractSongPayload(html: string): Partial<SongData> | undefined {
             title: tab?.localized_song_name || tab?.song_name,
             artist: tab?.localized_artist_name || tab?.artist_name,
             type: tab?.type_name || tab?.type,
+            key: toText(tab?.tonality_name) ?? toText(tab?.key),
             content,
             rating: toNumber(tab?.rating),
             votes: toNumber(tab?.votes),
@@ -193,4 +195,8 @@ function extractBpm(doc: Document, html: string): number | undefined {
 function toNumber(value: unknown): number | undefined {
     const number = Number(value);
     return Number.isFinite(number) ? number : undefined;
+}
+
+function toText(value: unknown): string | undefined {
+    return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }

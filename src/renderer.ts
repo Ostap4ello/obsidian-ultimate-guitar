@@ -1,6 +1,7 @@
-import { setIcon } from "obsidian";
+import { Notice, setIcon } from "obsidian";
 import type { SongData, UltimateGuitarPluginHost } from "./types";
 import { clamp } from "./utils";
+import { transposeChord } from "./song-transposition";
 
 interface SongRendererOptions {
     showMetronome?: boolean;
@@ -8,6 +9,7 @@ interface SongRendererOptions {
 
 export class SongRenderer {
     private metronome?: Metronome;
+    private scaleChangeListener?: (event: Event) => void;
 
     constructor(
         private readonly containerEl: HTMLElement,
@@ -18,15 +20,34 @@ export class SongRenderer {
 
     render(): void {
         const root = this.containerEl.createDiv({ cls: "ug-song" });
-        const header = root.createDiv({ cls: "ug-song-header" });
-        header.createEl("h2", { cls: "ug-song-title", text: this.song.title });
+        const stage = root.createDiv({ cls: "ug-song-stage" });
+        const display = stage.createDiv({ cls: "ug-song-display" });
+        const header = display.createDiv({ cls: "ug-song-header" });
+        const titleRow = header.createDiv({ cls: "ug-song-title-row" });
+        titleRow.createEl("h2", { cls: "ug-song-title", text: this.song.title });
+        if (this.song.key) {
+            titleRow.createEl("span", { cls: "ug-song-key", text: this.song.key });
+        }
         header.createEl("span", {
             cls: "ug-song-author",
             text: `${this.song.artist} · ${this.song.type}`,
         });
-        const toolbar = root.createDiv({ cls: "ug-song-toolbar" });
-        const content = root.createDiv({ cls: "ug-song-content" });
-        for (const line of this.song.content.split("\n")) renderSongLine(content, line);
+        const toolbar = display.createDiv({ cls: "ug-song-toolbar" });
+        const content = display.createDiv({ cls: "ug-song-content" });
+        let textOnly = false;
+        let transposeOffset = normalizeTransposeOffset(
+            this.plugin.settings.transposeBySource[this.song.sourceUrl],
+        );
+        const renderContent = () => {
+            const scrollTop = stage.scrollTop;
+            content.empty();
+            for (const line of this.song.content.split("\n")) {
+                renderSongLine(content, line, transposeOffset, this.song.key);
+            }
+            if (textOnly) applyTextOnlyMode(content, true);
+            stage.scrollTop = scrollTop;
+        };
+        renderContent();
 
         const textToggle = toolbar.createDiv({ cls: "ug-mode-switch" });
         const chordsButton = textToggle.createEl("button", {
@@ -51,14 +72,102 @@ export class SongRenderer {
         chordsButton.onclick = () => setTextOnly(false);
         textButton.onclick = () => setTextOnly(true);
 
+        const floatingControls = root.createDiv({ cls: "ug-song-floating-controls" });
+        const transposeControl = createExpandableControl(
+            floatingControls,
+            "ug-transpose-control",
+            "music",
+            "Transpose controls",
+        );
+        createControlButton(transposeControl.panel, "Transpose down one semitone", "-", () =>
+            setTransposeOffset(transposeOffset - 1),
+        );
+        const transposeValue = createControlButton(
+            transposeControl.panel,
+            "Reset transposition",
+            "0",
+            () => setTransposeOffset(0),
+        );
+        transposeValue.addClass("ug-control-value");
+        createControlButton(transposeControl.panel, "Transpose up one semitone", "+", () =>
+            setTransposeOffset(transposeOffset + 1),
+        );
+        const updateTransposeValue = () => {
+            transposeValue.setText(formatTransposeOffset(transposeOffset));
+            transposeValue.setAttribute(
+                "aria-label",
+                transposeOffset
+                    ? `Reset transposition from ${formatTransposeOffset(transposeOffset)}`
+                    : "Transposition is zero",
+            );
+        };
+        const setTransposeOffset = (value: number) => {
+            transposeOffset = normalizeTransposeOffset(value);
+            if (transposeOffset) {
+                this.plugin.settings.transposeBySource[this.song.sourceUrl] = transposeOffset;
+            } else {
+                delete this.plugin.settings.transposeBySource[this.song.sourceUrl];
+            }
+            updateTransposeValue();
+            renderContent();
+            persistSettings(this.plugin, "Unable to save song transposition.");
+        };
+        updateTransposeValue();
+
+        const scaleControl = createExpandableControl(
+            floatingControls,
+            "ug-scale-control",
+            "zoom-in",
+            "Song scale controls",
+        );
+        let scale = normalizeSongScale(this.plugin.settings.songScale);
+        const scaleDown = createControlButton(scaleControl.panel, "Decrease song scale", "-", () =>
+            changeScale(scale - 5),
+        );
+        const scaleValue = createControlButton(
+            scaleControl.panel,
+            "Reset song scale to 100%",
+            `${scale}%`,
+            () => changeScale(100),
+        );
+        scaleValue.addClass("ug-control-value");
+        const scaleUp = createControlButton(scaleControl.panel, "Increase song scale", "+", () =>
+            changeScale(scale + 5),
+        );
+        const updateScale = (value: number) => {
+            scale = normalizeSongScale(value);
+            display.style.setProperty("--ug-song-scale", String(scale / 100));
+            scaleValue.setText(`${scale}%`);
+            scaleDown.disabled = scale <= 75;
+            scaleUp.disabled = scale >= 150;
+        };
+        const changeScale = (value: number) => {
+            this.plugin.settings.songScale = normalizeSongScale(value);
+            window.dispatchEvent(
+                new CustomEvent<number>("ug-song-scale-change", {
+                    detail: this.plugin.settings.songScale,
+                }),
+            );
+            persistSettings(this.plugin, "Unable to save song scale.");
+        };
+        updateScale(scale);
+        this.scaleChangeListener = (event: Event) => {
+            const value = (event as CustomEvent<number>).detail;
+            if (typeof value === "number" && Number.isFinite(value)) updateScale(value);
+        };
+        window.addEventListener("ug-song-scale-change", this.scaleChangeListener);
+
         if (this.options.showMetronome !== false) {
-            this.metronome = new Metronome(toolbar, this.song, this.plugin);
+            this.metronome = new Metronome(floatingControls, this.song, this.plugin);
             this.metronome.render();
         }
     }
 
     dispose(): void {
         this.metronome?.stop();
+        if (this.scaleChangeListener) {
+            window.removeEventListener("ug-song-scale-change", this.scaleChangeListener);
+        }
     }
 }
 
@@ -78,9 +187,14 @@ class Metronome {
     }
 
     render(): void {
-        const wrapper = this.container.createDiv({ cls: "ug-metronome" });
-        wrapper.createEl("span", { cls: "ug-metronome-label", text: "Metronome:" });
-        const controls = wrapper.createDiv({ cls: "ug-metronome-controls" });
+        const control = createExpandableControl(
+            this.container,
+            "ug-metronome-control",
+            "timer",
+            "Metronome controls",
+        );
+        control.panel.createEl("span", { cls: "ug-metronome-label", text: "BPM" });
+        const controls = control.panel.createDiv({ cls: "ug-metronome-controls" });
         const bpm = controls.createEl("input", {
             cls: "ug-bpm-input",
             type: "text",
@@ -129,7 +243,7 @@ class Metronome {
                 if (bpm.hasClass("is-invalid")) return;
                 this.song.bpm = this.bpm;
                 this.plugin.settings.bpmBySource[this.song.sourceUrl] = this.bpm;
-                void this.plugin.saveSettings();
+                persistSettings(this.plugin, "Unable to save metronome settings.");
                 this.start();
                 setRunning(true);
             }
@@ -170,7 +284,78 @@ class Metronome {
     }
 }
 
-function renderSongLine(container: HTMLElement, rawLine: string): void {
+function createExpandableControl(
+    container: HTMLElement,
+    controlClass: string,
+    icon: string,
+    label: string,
+): { group: HTMLElement; panel: HTMLElement } {
+    const group = container.createDiv({ cls: `ug-song-control ${controlClass}` });
+    const toggle = group.createEl("button", {
+        cls: "ug-song-control-trigger",
+        attr: {
+            "aria-label": label,
+            "aria-expanded": "false",
+            title: label,
+        },
+    });
+    setIcon(toggle, icon);
+    const panel = group.createDiv({ cls: "ug-song-control-panel" });
+    toggle.onclick = () => {
+        const expanded = !group.classList.contains("is-open");
+        for (const other of Array.from(
+            container.querySelectorAll<HTMLElement>(".ug-song-control.is-open"),
+        )) {
+            if (other === group) continue;
+            other.classList.remove("is-open");
+            other.querySelector(".ug-song-control-trigger")?.setAttribute("aria-expanded", "false");
+        }
+        group.classList.toggle("is-open", expanded);
+        toggle.setAttribute("aria-expanded", String(expanded));
+    };
+    return { group, panel };
+}
+
+function createControlButton(
+    container: HTMLElement,
+    label: string,
+    text: string,
+    onClick: () => void,
+): HTMLButtonElement {
+    const button = container.createEl("button", {
+        cls: "ug-song-control-button",
+        text,
+        attr: { "aria-label": label, title: label },
+    });
+    button.addEventListener("click", onClick);
+    return button;
+}
+
+function normalizeSongScale(value: number): number {
+    if (!Number.isFinite(value)) return 100;
+    return Math.min(150, Math.max(75, Math.round(value / 5) * 5));
+}
+
+function normalizeTransposeOffset(value: number | undefined): number {
+    return typeof value === "number" && Number.isFinite(value) ? Math.trunc(value) : 0;
+}
+
+function formatTransposeOffset(value: number): string {
+    return value > 0 ? `+${value}` : String(value);
+}
+
+function persistSettings(plugin: UltimateGuitarPluginHost, failureMessage: string): void {
+    void plugin.saveSettings().catch((error: unknown) => {
+        new Notice(error instanceof Error ? `${failureMessage} ${error.message}` : failureMessage);
+    });
+}
+
+function renderSongLine(
+    container: HTMLElement,
+    rawLine: string,
+    transposeOffset: number,
+    originalKey?: string,
+): void {
     const line = rawLine
         .replace(/\[\/?(?:tab|title|intro|verse[^\]]*|chorus|bridge|solo|outro)\]/gi, "")
         .replace(/^\s+/, "");
@@ -197,7 +382,10 @@ function renderSongLine(container: HTMLElement, rawLine: string): void {
     for (const match of line.matchAll(chordPattern)) {
         const index = match.index ?? 0;
         if (index > cursor) lineEl.appendText(line.slice(cursor, index));
-        lineEl.createSpan({ cls: "ug-chord", text: match[1] });
+        lineEl.createSpan({
+            cls: "ug-chord",
+            text: transposeChord(match[1], transposeOffset, originalKey),
+        });
         cursor = index + match[0].length;
     }
     if (cursor < line.length) lineEl.appendText(line.slice(cursor));
